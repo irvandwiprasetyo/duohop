@@ -100,6 +100,14 @@ async def unpair(client_id: str, requeue_self: bool = False):
     if requeue_self:
         await try_match(client_id)
 
+@app.get("/manifest.webmanifest")
+async def manifest_webmanifest():
+    return FileResponse("static/manifest.webmanifest", media_type="application/manifest+json")
+
+@app.get("/sw.js")
+async def service_worker():
+    return FileResponse("static/sw.js", media_type="application/javascript")
+
 
 @app.get("/")
 async def home():

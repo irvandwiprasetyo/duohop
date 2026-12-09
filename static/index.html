@@ -12,8 +12,13 @@
   <meta property="og:title" content="DuoHop — Opposite Gender 1v1 Browser Video Chat (No Login)" />
   <meta property="og:description" content="Instant 1v1 browser video chat matching opposite genders with no login, no coins, and zero saved history." />
   <meta property="og:type" content="website" />
+
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#0b0f17">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="/static/icon-192.png">
+
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -734,6 +739,14 @@
       if (pc) pc.close();
       if (localStream) localStream.getTracks().forEach(t => t.stop());
     });
+
+    if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js")
+        .then((reg) => console.log("Service Worker registered:", reg.scope))
+        .catch((err) => console.error("Service Worker registration failed:", err));
+    });
+  }
   </script>
 </body>
 </html>
