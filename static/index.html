@@ -1,0 +1,735 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DuoHop — Opposite Gender 1v1 Browser Video Chat (No Login)</title>
+  <meta name="description" content="DuoHop is a free opposite gender 1v1 browser video chat with no login, no coins, no ads, and zero saved data. Pick Male or Female, tap Start, and wipe everything on reload." />
+  <meta name="keywords" content="opposite gender 1v1 video chat, browser video chat no login, random opposite gender video call, ephemeral video chat, DuoHop" />
+  <meta name="robots" content="index, follow" />
+  <meta property="og:title" content="DuoHop — Opposite Gender 1v1 Browser Video Chat (No Login)" />
+  <meta property="og:description" content="Instant 1v1 browser video chat matching opposite genders with no login, no coins, and zero saved history." />
+  <meta property="og:type" content="website" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "DuoHop",
+    "applicationCategory": "CommunicationApplication",
+    "operatingSystem": "Web Browser",
+    "description": "Free opposite gender 1v1 browser video chat with no login, no coins, and ephemeral in-memory sessions that clear on page reload.",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0f1115; color: #fff; display: flex; flex-direction: column; min-height: 100vh; }
+
+    header {
+      padding: 12px 18px;
+      background: #171a21;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #262b36;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 18px; letter-spacing: 0.2px; }
+    .header-right { display: flex; align-items: center; gap: 14px; }
+    header small { color: #9ca3af; }
+    a.nav-link {
+      color: #e5e7eb;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      background: #232834;
+      border: 1px solid #363d4e;
+      padding: 6px 12px;
+      border-radius: 8px;
+    }
+    a.nav-link:hover { background: #2f3646; }
+
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      gap: 12px;
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      max-width: 1040px;
+      aspect-ratio: 16 / 9;
+      min-height: 360px;
+      max-height: 76vh;
+      background: #050608;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid #262b36;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    .stage:fullscreen,
+    .stage:-webkit-full-screen {
+      width: 100vw;
+      height: 100vh;
+      max-width: none;
+      max-height: none;
+      border-radius: 0;
+      border: none;
+    }
+
+    video#remoteVideo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #050608;
+      display: block;
+    }
+
+    .stage-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      background: radial-gradient(circle at center, rgba(23, 26, 33, 0.86) 0%, rgba(5, 6, 8, 0.96) 100%);
+      z-index: 3;
+      transition: opacity 0.25s ease;
+    }
+    .stage-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .spinner {
+      width: 44px;
+      height: 44px;
+      border: 3px solid rgba(255, 255, 255, 0.16);
+      border-top-color: #22c55e;
+      border-radius: 50%;
+      animation: spin 0.85s linear infinite;
+      margin-bottom: 14px;
+    }
+    .spinner.idle {
+      animation: none;
+      border-top-color: rgba(255, 255, 255, 0.35);
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .overlay-title {
+      font-size: 17px;
+      font-weight: 600;
+      color: #f9fafb;
+      margin-bottom: 6px;
+    }
+    .overlay-sub {
+      font-size: 13px;
+      color: #9ca3af;
+      max-width: 380px;
+    }
+
+    .stage-top {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    #status {
+      background: rgba(15, 17, 21, 0.78);
+      backdrop-filter: blur(8px);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      color: #f3f4f6;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    button.icon-btn {
+      background: rgba(23, 26, 33, 0.82);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.icon-btn:hover { background: rgba(38, 43, 54, 0.95); }
+
+    /* Ephemeral In-Call Chat Box (bottom-left inside stage) */
+    .chat-box {
+      position: absolute;
+      left: 16px;
+      bottom: 78px;
+      width: 290px;
+      max-width: calc(100% - 250px);
+      background: rgba(15, 17, 21, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 5;
+      transition: opacity 0.2s ease;
+    }
+    .chat-box.hidden {
+      display: none;
+    }
+    .chat-messages {
+      max-height: 135px;
+      overflow-y: auto;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12.5px;
+    }
+    .chat-msg {
+      padding: 5px 8px;
+      border-radius: 8px;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+    .chat-msg.sys {
+      color: #86efac;
+      background: rgba(34, 197, 94, 0.14);
+      font-weight: 600;
+      text-align: center;
+    }
+    .chat-msg.me {
+      align-self: flex-end;
+      background: #2563eb;
+      color: #fff;
+    }
+    .chat-msg.them {
+      align-self: flex-start;
+      background: #272c38;
+      color: #f3f4f6;
+    }
+    .chat-form {
+      display: flex;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .chat-form input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #fff;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      outline: none;
+    }
+    .chat-form button {
+      background: #22c55e;
+      color: #061109;
+      border: none;
+      padding: 0 12px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .chat-form button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .self-pip {
+      position: absolute;
+      right: 16px;
+      bottom: 78px;
+      width: 210px;
+      aspect-ratio: 16 / 9;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid rgba(255, 255, 255, 0.75);
+      background: #161920;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+      z-index: 5;
+    }
+
+    video#localVideo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .pip-label {
+      position: absolute;
+      left: 8px;
+      bottom: 6px;
+      font-size: 11px;
+      background: rgba(0, 0, 0, 0.65);
+      padding: 2px 7px;
+      border-radius: 6px;
+      color: #e5e7eb;
+    }
+
+    .controls {
+      position: absolute;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      background: rgba(23, 26, 33, 0.88);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 8px 12px;
+      border-radius: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      align-items: center;
+      z-index: 6;
+      max-width: calc(100% - 24px);
+    }
+
+    select, button.action-btn {
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: none;
+      font-size: 14px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    select {
+      background: #232834;
+      color: #fff;
+      border: 1px solid #363d4e;
+      font-weight: 500;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: #22c55e; color: #061109; }
+    button.next { background: #3b82f6; color: #fff; }
+    button.stop { background: #ef4444; color: #fff; }
+
+    .seo-info {
+      max-width: 920px;
+      width: 100%;
+      margin: 16px auto 48px;
+      padding: 0 20px;
+      color: #cbd5e1;
+      line-height: 1.7;
+      font-size: 15px;
+    }
+    .seo-info h2 {
+      color: #f9fafb;
+      font-size: 22px;
+      margin: 20px 0 10px;
+    }
+    .seo-info h3 {
+      color: #f3f4f6;
+      font-size: 17px;
+      margin: 22px 0 8px;
+    }
+    .seo-info p { margin: 0 0 12px; }
+    .seo-info ul { margin: 0 0 16px; padding-left: 20px; }
+    .seo-info li { margin-bottom: 6px; }
+
+    @media (max-width: 640px) {
+      .stage { aspect-ratio: auto; min-height: 66vh; }
+      .self-pip { width: 104px; aspect-ratio: 3 / 4; bottom: 122px; right: 12px; }
+      .chat-box { width: calc(100% - 136px); max-width: none; left: 12px; bottom: 122px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>DuoHop</h1>
+    <div class="header-right">
+      <small>No login • Nothing saved</small>
+      <a href="/feedback" class="nav-link">Feedback &amp; Ideas</a>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <div id="stage" class="stage">
+      <div class="stage-top">
+        <div id="status">Select Male or Female and tap Start.</div>
+        <div class="top-actions">
+          <button id="fullscreenBtn" type="button" class="icon-btn" title="Toggle Fullscreen">⛶ Fullscreen</button>
+        </div>
+      </div>
+
+      <div id="stageOverlay" class="stage-overlay">
+        <div id="overlaySpinner" class="spinner idle"></div>
+        <div id="overlayTitle" class="overlay-title">Ready for Opposite-Gender 1v1 Video Chat</div>
+        <div id="overlaySub" class="overlay-sub">Pick Male or Female below and tap Start to connect in your browser.</div>
+      </div>
+
+      <video id="remoteVideo" autoplay playsinline></video>
+
+      <!-- Live Ephemeral Chat Box (appears when matched) -->
+      <div id="chatBox" class="chat-box hidden">
+        <div id="chatMessages" class="chat-messages"></div>
+        <form id="chatForm" class="chat-form">
+          <input id="chatInput" type="text" maxlength="400" placeholder="Say hi to your match..." autocomplete="off" />
+          <button id="chatSendBtn" type="submit">Send</button>
+        </form>
+      </div>
+
+      <div class="self-pip">
+        <video id="localVideo" autoplay playsinline muted></video>
+        <span class="pip-label">You</span>
+      </div>
+
+      <div class="controls">
+        <select id="genderSelect" aria-label="Choose your gender">
+          <option value="">I am...</option>
+          <option value="male">Male (matches Female)</option>
+          <option value="female">Female (matches Male)</option>
+        </select>
+        <button id="startBtn" type="button" class="action-btn primary">Start</button>
+        <button id="nextBtn" type="button" class="action-btn next" disabled>Next</button>
+        <button id="stopBtn" type="button" class="action-btn stop" disabled>Stop</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="seo-info">
+    <h2>Opposite Gender 1v1 Browser Video Chat — No Login Required</h2>
+    <p>
+      <strong>DuoHop</strong> is a lightweight, browser-based 1v1 random video chat designed for spontaneous conversations between opposite genders without sign-ups, coins, subscriptions, or intrusive ads. Open the page, allow your camera and microphone, and start talking right away.
+    </p>
+
+    <h3>How Opposite-Gender Matching Works</h3>
+    <ul>
+      <li><strong>Choose your gender:</strong> Select <em>Male</em> or <em>Female</em> from the bar at the bottom of the video stage.</li>
+      <li><strong>Instant opposite pairing:</strong> Male users are matched strictly with waiting Female users, and Female users are matched strictly with waiting Male users.</li>
+      <li><strong>Live video + instant text:</strong> Say hello via live video or send quick messages in the built-in call chat box while connected.</li>
+      <li><strong>One-tap skipping:</strong> Tap <strong>Next</strong> at any time to disconnect from the current call and immediately enter the queue for a new opposite-gender match.</li>
+    </ul>
+
+    <h3>Zero-Trace Ephemeral Memory — Nothing Saved</h3>
+    <p>
+      Unlike traditional video chat platforms, DuoHop does not use a permanent user database, chat logs, or account profiles. Video, audio, and in-call messages stay strictly in temporary browser and server RAM. Refreshing the page, closing the tab, or tapping <strong>Stop</strong> wipes your local session immediately.
+    </p>
+
+    <h3>Frequently Asked Questions</h3>
+    <p>
+      <strong>Do I need to install an app or create an account?</strong><br />
+      No. DuoHop runs directly in modern mobile and desktop web browsers on Android, iOS, Windows, and Mac with zero downloads or registration.
+    </p>
+    <p>
+      <strong>Why does it sometimes say waiting for a match?</strong><br />
+      Because DuoHop only pairs opposite genders, if more users of one gender are online at that moment, you will see a brief waiting screen until an opposite-gender user joins or taps Next.
+    </p>
+  </main>
+
+  <script>
+    const statusEl = document.getElementById("status");
+    const genderSelect = document.getElementById("genderSelect");
+    const startBtn = document.getElementById("startBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const fullscreenBtn = document.getElementById("fullscreenBtn");
+    const stageEl = document.getElementById("stage");
+    const stageOverlay = document.getElementById("stageOverlay");
+    const overlaySpinner = document.getElementById("overlaySpinner");
+    const overlayTitle = document.getElementById("overlayTitle");
+    const overlaySub = document.getElementById("overlaySub");
+    const localVideo = document.getElementById("localVideo");
+    const remoteVideo = document.getElementById("remoteVideo");
+    const chatBox = document.getElementById("chatBox");
+    const chatMessages = document.getElementById("chatMessages");
+    const chatForm = document.getElementById("chatForm");
+    const chatInput = document.getElementById("chatInput");
+
+    let localStream = null;
+    let pc = null;
+    let ws = null;
+    let isMatched = false;
+
+    const rtcConfig = {
+      iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
+    };
+
+    function setStatus(msg) {
+      statusEl.textContent = msg;
+    }
+
+    function showOverlay(title, sub, spinning = true) {
+      overlayTitle.textContent = title;
+      overlaySub.textContent = sub;
+      overlaySpinner.classList.toggle("idle", !spinning);
+      stageOverlay.classList.remove("hidden");
+    }
+
+    function hideOverlay() {
+      stageOverlay.classList.add("hidden");
+    }
+
+    function resetChat(show = false) {
+      chatMessages.innerHTML = "";
+      chatInput.value = "";
+      chatBox.classList.toggle("hidden", !show);
+    }
+
+    function appendChat(text, kind) {
+      const div = document.createElement("div");
+      div.className = "chat-msg " + kind;
+      div.textContent = text;
+      chatMessages.appendChild(div);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = chatInput.value.trim();
+      if (!text || !isMatched || !ws || ws.readyState !== WebSocket.OPEN) return;
+      ws.send(JSON.stringify({ type: "chat", text }));
+      appendChat(text, "me");
+      chatInput.value = "";
+    });
+
+    remoteVideo.addEventListener("loadeddata", () => {
+      if (remoteVideo.srcObject) {
+        hideOverlay();
+      }
+    });
+
+    function updateFullscreenLabel() {
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      fullscreenBtn.textContent = isFs ? "✕ Exit Fullscreen" : "⛶ Fullscreen";
+    }
+
+    async function toggleFullscreen() {
+      try {
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+          if (stageEl.requestFullscreen) {
+            await stageEl.requestFullscreen();
+          } else if (stageEl.webkitRequestFullscreen) {
+            stageEl.webkitRequestFullscreen();
+          }
+        } else {
+          if (document.exitFullscreen) {
+            await document.exitFullscreen();
+          } else if (document.webkitExitFullscreen) {
+            document.webkitExitFullscreen();
+          }
+        }
+      } catch (err) {
+        setStatus("Fullscreen unavailable: " + (err && err.message ? err.message : String(err)));
+      }
+    }
+
+    document.addEventListener("fullscreenchange", updateFullscreenLabel);
+    document.addEventListener("webkitfullscreenchange", updateFullscreenLabel);
+    fullscreenBtn.addEventListener("click", toggleFullscreen);
+
+    async function ensureCamera() {
+      if (!localStream) {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error("Camera API unavailable in this browser.");
+        }
+        try {
+          localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        } catch (e) {
+          localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        }
+        localVideo.srcObject = localStream;
+      }
+    }
+
+    function closePeer() {
+      isMatched = false;
+      resetChat(false);
+      if (pc) {
+        pc.close();
+        pc = null;
+      }
+      remoteVideo.srcObject = null;
+    }
+
+    async function createPeer(isCaller) {
+      if (pc) {
+        pc.close();
+        pc = null;
+      }
+      remoteVideo.srcObject = null;
+      pc = new RTCPeerConnection(rtcConfig);
+      localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+      pc.ontrack = (event) => {
+        remoteVideo.srcObject = event.streams[0];
+        hideOverlay();
+      };
+      pc.onicecandidate = (event) => {
+        if (event.candidate && ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: "ice", payload: event.candidate }));
+        }
+      };
+      if (isCaller) {
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        ws.send(JSON.stringify({ type: "offer", payload: offer }));
+      }
+    }
+
+    function connectSocket(gender) {
+      const targetLabel = gender === "male" ? "female" : "male";
+      showOverlay("Connecting to server...", "Setting up your ephemeral matchmaking session.", true);
+
+      const protocol = location.protocol === "https:" ? "wss:" : "ws:";
+      ws = new WebSocket(protocol + "//" + location.host + "/ws");
+
+      ws.onopen = () => {
+        ws.send(JSON.stringify({ type: "find_match", gender }));
+      };
+
+      ws.onmessage = async (event) => {
+        const msg = JSON.parse(event.data);
+        if (msg.type === "waiting") {
+          closePeer();
+          setStatus("Waiting for a " + targetLabel + " user...");
+          showOverlay(
+            "Searching for a " + targetLabel + " match...",
+            "Hang tight — you will connect automatically as soon as someone joins.",
+            true
+          );
+        } else if (msg.type === "matched") {
+          isMatched = true;
+          resetChat(true);
+          appendChat("Boom! Matched with a " + targetLabel + " user — say hi!", "sys");
+          setStatus("Connected with opposite gender!");
+          showOverlay("Match found!", "Establishing live video stream...", true);
+          await createPeer(msg.role === "caller");
+        } else if (msg.type === "chat") {
+          if (isMatched && msg.text) {
+            appendChat(msg.text, "them");
+          }
+        } else if (msg.type === "offer") {
+          if (!pc) await createPeer(false);
+          await pc.setRemoteDescription(new RTCSessionDescription(msg.payload));
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          ws.send(JSON.stringify({ type: "answer", payload: answer }));
+        } else if (msg.type === "answer") {
+          if (pc) await pc.setRemoteDescription(new RTCSessionDescription(msg.payload));
+        } else if (msg.type === "ice") {
+          if (pc && msg.payload) await pc.addIceCandidate(new RTCIceCandidate(msg.payload));
+        } else if (msg.type === "partner_left") {
+          closePeer();
+          setStatus("Partner left. Finding next match...");
+          showOverlay(
+            "Partner disconnected",
+            "Searching for the next " + targetLabel + " user...",
+            true
+          );
+        } else if (msg.type === "stopped") {
+          closePeer();
+          setStatus("Stopped.");
+          showOverlay(
+            "Session stopped",
+            "Your local camera and connection have been cleared. Pick a gender to start again.",
+            false
+          );
+        } else if (msg.type === "error") {
+          setStatus(msg.message);
+          showOverlay("Notice", msg.message, false);
+        }
+      };
+
+      ws.onerror = () => {
+        setStatus("WebSocket connection error.");
+        showOverlay("Connection interrupted", "Could not reach the matchmaking server. Try refreshing.", false);
+      };
+    }
+
+    startBtn.addEventListener("click", async () => {
+      const gender = genderSelect.value;
+      if (!gender) {
+        setStatus("Please pick Male or Female first.");
+        return;
+      }
+      setStatus("Requesting camera access...");
+      showOverlay("Starting camera...", "Allow camera and microphone access in your browser.", true);
+      try {
+        await ensureCamera();
+        if (!ws || ws.readyState !== WebSocket.OPEN) {
+          connectSocket(gender);
+        } else {
+          ws.send(JSON.stringify({ type: "find_match", gender }));
+        }
+        startBtn.disabled = true;
+        nextBtn.disabled = false;
+        stopBtn.disabled = false;
+      } catch (err) {
+        const msg = err && err.message ? err.message : String(err);
+        setStatus("Camera error: " + msg);
+        showOverlay("Camera unavailable", msg, false);
+      }
+    });
+
+    nextBtn.addEventListener("click", () => {
+      closePeer();
+      const gender = genderSelect.value;
+      const targetLabel = gender === "male" ? "female" : "male";
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        setStatus("Skipping... looking for next opposite-gender user.");
+        showOverlay(
+          "Finding your next " + targetLabel + " match...",
+          "Previous call cleared from memory.",
+          true
+        );
+        ws.send(JSON.stringify({ type: "next" }));
+      }
+    });
+
+    stopBtn.addEventListener("click", () => {
+      closePeer();
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: "stop" }));
+        ws.close();
+      }
+      if (localStream) {
+        localStream.getTracks().forEach(t => t.stop());
+        localStream = null;
+        localVideo.srcObject = null;
+      }
+      setStatus("Stopped.");
+      showOverlay(
+        "Session stopped",
+        "Camera stopped and temporary session wiped. Tap Start anytime.",
+        false
+      );
+      startBtn.disabled = false;
+      nextBtn.disabled = true;
+      stopBtn.disabled = true;
+    });
+
+    window.addEventListener("beforeunload", () => {
+      if (ws) ws.close();
+      if (pc) pc.close();
+      if (localStream) localStream.getTracks().forEach(t => t.stop());
+    });
+  </script>
+</body>
+</html>

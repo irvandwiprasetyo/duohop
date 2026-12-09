@@ -1,0 +1,260 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DuoHop Feedback &amp; Feature Requests</title>
+  <meta name="description" content="Share ideas, bug reports, or feedback for DuoHop and get direct replies from the creator." />
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0f1115; color: #f3f4f6; min-height: 100vh; }
+    header {
+      padding: 12px 18px;
+      background: #171a21;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #262b36;
+    }
+    header h1 { margin: 0; font-size: 18px; }
+    a.back-link {
+      color: #fff;
+      text-decoration: none;
+      background: #22c55e;
+      color: #061109;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 7px 12px;
+      border-radius: 8px;
+    }
+    .container {
+      max-width: 760px;
+      margin: 24px auto 60px;
+      padding: 0 16px;
+    }
+    .card {
+      background: #171a21;
+      border: 1px solid #262b36;
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 20px;
+    }
+    .card h2 { margin: 0 0 8px; font-size: 19px; }
+    .card p.sub { margin: 0 0 14px; color: #9ca3af; font-size: 14px; }
+    input, textarea {
+      width: 100%;
+      background: #0f1115;
+      border: 1px solid #303646;
+      color: #fff;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+    textarea { min-height: 92px; resize: vertical; }
+    button {
+      background: #3b82f6;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button.admin-btn { background: #22c55e; color: #061109; padding: 7px 12px; font-size: 13px; }
+    .notice { font-size: 13px; color: #86efac; margin-top: 8px; }
+    .item {
+      background: #171a21;
+      border: 1px solid #262b36;
+      border-radius: 12px;
+      padding: 15px;
+      margin-bottom: 12px;
+    }
+    .item-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: #9ca3af;
+      margin-bottom: 6px;
+    }
+    .item-head strong { color: #fff; font-size: 14px; }
+    .item-body { font-size: 14.5px; line-height: 1.5; white-space: pre-wrap; }
+    .replies {
+      margin-top: 12px;
+      padding-left: 12px;
+      border-left: 2px solid #22c55e;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .reply {
+      background: #1f242e;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 13.5px;
+    }
+    .reply-meta { font-size: 11.5px; color: #86efac; font-weight: 600; margin-bottom: 3px; }
+    .admin-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      color: #9ca3af;
+    }
+    .admin-bar input { width: 150px; margin: 0; padding: 6px 10px; font-size: 13px; }
+    .reply-box { margin-top: 10px; display: flex; gap: 8px; }
+    .reply-box input { margin: 0; padding: 7px 10px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>DuoHop Feedback</h1>
+    <a href="/" class="back-link">← Back to Video Chat</a>
+  </header>
+
+  <div class="container">
+    <div class="card">
+      <h2>Tell Us What You Want on DuoHop</h2>
+      <p class="sub">No account needed. Drop an idea, bug report, or quick thought—the creator replies right here.</p>
+      <form id="feedbackForm">
+        <input id="nicknameInput" type="text" maxlength="30" placeholder="Nickname (optional, defaults to Anonymous)" />
+        <textarea id="messageInput" maxlength="600" placeholder="Write your feedback or feature request..." required></textarea>
+        <button type="submit">Post Feedback</button>
+        <div id="formNotice" class="notice"></div>
+      </form>
+    </div>
+
+    <div class="admin-bar">
+      <span>Community Board &amp; Creator Replies</span>
+      <div>
+        <input id="adminPinInput" type="password" placeholder="Creator PIN to reply" />
+      </div>
+    </div>
+
+    <div id="feedbackList">Loading feedback...</div>
+  </div>
+
+  <script>
+    const feedbackForm = document.getElementById("feedbackForm");
+    const nicknameInput = document.getElementById("nicknameInput");
+    const messageInput = document.getElementById("messageInput");
+    const formNotice = document.getElementById("formNotice");
+    const feedbackList = document.getElementById("feedbackList");
+    const adminPinInput = document.getElementById("adminPinInput");
+
+    async function loadItems() {
+      const res = await fetch("/api/feedback");
+      const items = await res.json();
+      feedbackList.innerHTML = "";
+
+      if (!items.length) {
+        feedbackList.innerHTML = "<p style='color:#9ca3af;'>No feedback yet — be the first to post!</p>";
+        return;
+      }
+
+      items.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "item";
+
+        const head = document.createElement("div");
+        head.className = "item-head";
+        const nameEl = document.createElement("strong");
+        nameEl.textContent = item.nickname;
+        const timeEl = document.createElement("span");
+        timeEl.textContent = item.created_at;
+        head.appendChild(nameEl);
+        head.appendChild(timeEl);
+
+        const body = document.createElement("div");
+        body.className = "item-body";
+        body.textContent = item.message;
+
+        card.appendChild(head);
+        card.appendChild(body);
+
+        if (item.replies && item.replies.length) {
+          const repliesDiv = document.createElement("div");
+          repliesDiv.className = "replies";
+          item.replies.forEach(r => {
+            const rep = document.createElement("div");
+            rep.className = "reply";
+            const meta = document.createElement("div");
+            meta.className = "reply-meta";
+            meta.textContent = r.author + " • " + r.created_at;
+            const txt = document.createElement("div");
+            txt.textContent = r.text;
+            rep.appendChild(meta);
+            rep.appendChild(txt);
+            repliesDiv.appendChild(rep);
+          });
+          card.appendChild(repliesDiv);
+        }
+
+        const replyForm = document.createElement("form");
+        replyForm.className = "reply-box";
+        const replyInput = document.createElement("input");
+        replyInput.type = "text";
+        replyInput.placeholder = "Write a creator reply (requires PIN above)...";
+        const replyBtn = document.createElement("button");
+        replyBtn.type = "submit";
+        replyBtn.className = "admin-btn";
+        replyBtn.textContent = "Reply";
+        replyForm.appendChild(replyInput);
+        replyForm.appendChild(replyBtn);
+
+        replyForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const pin = adminPinInput.value.trim();
+          const reply = replyInput.value.trim();
+          if (!pin) {
+            alert("Enter your Creator PIN at the top right of the board first.");
+            return;
+          }
+          if (!reply) return;
+
+          const rRes = await fetch("/api/feedback/" + item.id + "/reply", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ pin, reply })
+          });
+          if (!rRes.ok) {
+            const err = await rRes.json();
+            alert(err.detail || "Reply failed.");
+            return;
+          }
+          loadItems();
+        });
+
+        card.appendChild(replyForm);
+        feedbackList.appendChild(card);
+      });
+    }
+
+    feedbackForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      formNotice.textContent = "";
+      const res = await fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          nickname: nicknameInput.value,
+          message: messageInput.value
+        })
+      });
+      if (res.ok) {
+        messageInput.value = "";
+        formNotice.textContent = "Thanks! Your feedback is live below.";
+        loadItems();
+      } else {
+        const err = await res.json();
+        formNotice.textContent = err.detail || "Could not post feedback.";
+      }
+    });
+
+    loadItems();
+  </script>
+</body>
+</html>
