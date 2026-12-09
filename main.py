@@ -160,13 +160,13 @@ async def reply_feedback(item_id: str, body: FeedbackReply):
 
 @app.get("/robots.txt", response_class=PlainTextResponse)
 async def robots_txt(request: Request):
-    base_url = str(request.base_url).rstrip("/")
+    base_url = public_base_url(request)
     return f"User-agent: *\nAllow: /\n\nSitemap: {base_url}/sitemap.xml\n"
 
 
 @app.get("/sitemap.xml")
 async def sitemap_xml(request: Request):
-    base_url = str(request.base_url).rstrip("/")
+    base_url = public_base_url(request)
     xml = f"""<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
