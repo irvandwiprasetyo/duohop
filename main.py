@@ -158,6 +158,17 @@ async def reply_feedback(item_id: str, body: FeedbackReply):
     raise HTTPException(status_code=404, detail="Feedback item not found.")
 
 
+def public_base_url(request: Request) -> str:
+    proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+    host = (request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc or "").split(",")[0].strip()
+    if not proto:
+        if host.endswith(".up.railway.app"):
+            proto = "https"
+        else:
+            proto = request.url.scheme or "http"
+    return f"{proto}://{host}".rstrip("/")
+
+
 @app.get("/robots.txt", response_class=PlainTextResponse)
 async def robots_txt(request: Request):
     base_url = public_base_url(request)
@@ -167,19 +178,21 @@ async def robots_txt(request: Request):
 @app.get("/sitemap.xml")
 async def sitemap_xml(request: Request):
     base_url = public_base_url(request)
-    xml = f"""<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>{base_url}/</loc>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>{base_url}/feedback</loc>
-    <changefreq>daily</changefreq>
-    <priority>0.7</priority>
-  </url>
-</urlset>"""
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        "  <url>\n"
+        f"    <loc>{base_url}/</loc>\n"
+        "    <changefreq>daily</changefreq>\n"
+        "    <priority>1.0</priority>\n"
+        "  </url>\n"
+        "  <url>\n"
+        f"    <loc>{base_url}/feedback</loc>\n"
+        "    <changefreq>daily</changefreq>\n"
+        "    <priority>0.7</priority>\n"
+        "  </url>\n"
+        "</urlset>"
+    )
     return Response(content=xml, media_type="application/xml")
 
 
